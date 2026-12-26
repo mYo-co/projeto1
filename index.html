@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#123D30">
+  <meta name="description" content="Uma experiência interactiva sobre oportunidades na avicultura.">
+  <title>Quiz Interactivo — Avicultura</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --green:#123D30;--green2:#1B5944;--green3:#0B3025;
+      --gold:#C49A43;--gold2:#EAD49B;--white:#F7F8F4;
+      --glass:rgba(18,61,48,.88);--line:rgba(234,212,155,.32)
+    }
+    *{box-sizing:border-box}
+    html,body{width:100%;height:100%;margin:0;background:#071b14;color:var(--white);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+    button{font:inherit}
+    .app{position:relative;width:100%;height:100%;height:100dvh;min-height:100%;overflow:hidden;background:#071b14;isolation:isolate}
+    .video-stage{position:absolute;inset:0;display:grid;place-items:center;background:#071b14}
+    video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#071b14}
+    .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(3,15,10,.15),transparent 23%,transparent 55%,rgba(3,15,10,.38))}
+    .watermark{position:absolute;z-index:3;top:max(18px,env(safe-area-inset-top));left:18px;color:rgba(247,248,244,.42);font-size:13px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;pointer-events:none;display:none}
+    .play-gate{position:absolute;z-index:6;inset:0;display:grid;place-items:center;background:rgba(4,18,12,.08);border:0;color:white;cursor:pointer}
+    .play-gate[hidden]{display:none}
+    .play-orb{width:82px;height:82px;border-radius:50%;display:grid;place-items:center;background:rgba(18,61,48,.55);border:2px solid rgba(234,212,155,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 0 0 0 rgba(196,154,67,.62);animation:pulse 1.45s infinite}
+    .play-orb svg{width:27px;height:27px;margin-left:4px;fill:#fff}
+    @keyframes pulse{70%{box-shadow:0 0 0 22px rgba(196,154,67,0)}100%{box-shadow:0 0 0 0 rgba(196,154,67,0)}}
+    .question-layer{position:absolute;z-index:5;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:18px 14px max(22px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(3,15,10,.06) 12%,rgba(3,15,10,.12) 34%,rgba(3,15,10,.72) 100%)}
+    .question-layer[hidden]{display:none}
+    .question-card{width:min(100%,520px);padding:21px 18px 17px;border:1px solid rgba(245,248,253,.25);border-radius:23px;background:linear-gradient(145deg,rgba(18,61,48,.92),rgba(11,48,37,.90));box-shadow:0 18px 55px rgba(0,0,0,.32),inset 0 1px 0 rgba(234,212,155,.20);backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%)}
+    .question-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+    .step-label{font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--gold2)}
+    .timer{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--white)}
+    .timer-track{height:4px;width:100%;margin:0 0 17px;background:rgba(245,248,253,.18);border-radius:99px;overflow:hidden}
+    .timer-bar{height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold),var(--gold2),#fff7df);transform-origin:left;transform:scaleX(1)}
+    h1{margin:0 0 17px;font-size:clamp(21px,5.5vw,27px);line-height:1.2;letter-spacing:-.035em;font-weight:800;color:#fff;text-wrap:balance}
+    .answers{display:grid;gap:9px}
+    .answer{width:100%;min-height:49px;padding:12px 14px;display:flex;align-items:center;gap:11px;text-align:left;color:#fff;background:rgba(245,248,253,.09);border:1px solid rgba(245,248,253,.2);border-radius:13px;font-size:14px;font-weight:600;line-height:1.35;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
+    .answer:active{transform:scale(.99)}
+    .answer[aria-pressed="true"]{background:rgba(196,154,67,.25);border-color:var(--gold2);box-shadow:inset 0 0 0 1px rgba(234,212,155,.28)}
+    .answer-mark{width:21px;height:21px;flex:0 0 21px;border:1px solid rgba(245,248,253,.55);border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:800;color:var(--gold2)}
+    .answer[aria-pressed="true"] .answer-mark{background:var(--gold2);border-color:var(--gold2);color:var(--green3)}
+    .notice{min-height:0;margin:0;text-align:center;color:#f4e7c4;font-size:11px;font-weight:600}
+    .toast{position:absolute;z-index:8;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translate(-50%,12px);padding:11px 16px;border:1px solid rgba(234,212,155,.35);border-radius:999px;background:rgba(18,61,48,.96);color:#fff;font-size:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+
+    .final-cta{
+      position:absolute;z-index:12;left:50%;
+      bottom:calc(env(safe-area-inset-bottom) + 9%);
+      transform:translateX(-50%) scale(.94);
+      width:min(88%,520px);min-height:58px;
+      display:flex;align-items:center;justify-content:center;text-align:center;
+      padding:15px 20px;border:2px solid rgba(255,255,255,.95);border-radius:999px;
+      background:linear-gradient(100deg,#f0443e 0%,#d70851 100%);color:#fff;
+      font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+      font-size:clamp(15px,4vw,19px);font-weight:900;line-height:1.2;letter-spacing:.15px;
+      text-decoration:none;
+      box-shadow:0 9px 30px rgba(0,0,0,.35),0 0 0 0 rgba(245,45,87,.55);
+      opacity:0;visibility:hidden;pointer-events:none;
+    }
+    .final-cta.is-visible{
+      visibility:visible;pointer-events:auto;
+      animation-name:checkoutCtaPulse !important;
+      animation-duration:1.15s !important;
+      animation-timing-function:ease-in-out !important;
+      animation-iteration-count:infinite !important;
+      animation-fill-mode:both !important;
+      will-change:transform,box-shadow;
+    }
+    @keyframes checkoutCtaPulse{
+      0%,100%{opacity:1;transform:translateX(-50%) scale(.94);box-shadow:0 9px 30px rgba(0,0,0,.35),0 0 0 0 rgba(245,45,87,.5)}
+      50%{opacity:1;transform:translateX(-50%) scale(1.055);box-shadow:0 12px 34px rgba(0,0,0,.4),0 0 0 15px rgba(245,45,87,0)}
+    }
+    @media(max-height:650px){.final-cta{min-height:58px;padding:14px 18px;font-size:17px}}
+
+    @media(min-aspect-ratio:10/16){video{object-fit:contain}.shade{background:linear-gradient(180deg,rgba(3,15,10,.22),transparent 20%,transparent 56%,rgba(3,15,10,.42))}.question-layer{padding-bottom:22px}}
+    @media(max-height:690px){.question-card{padding:15px 14px 12px;border-radius:18px}.question-top{margin-bottom:9px}.timer-track{margin-bottom:11px}h1{font-size:21px;margin-bottom:12px}.answers{gap:7px}.answer{min-height:42px;padding:9px 11px;font-size:12px}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+  </style>
+  <!-- Meta Pixel — ID preservado do INDEX de referência -->
+  <script>
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init','1764603614560448');fbq('track','PageView');
+  </script>
+  <!-- End Meta Pixel -->
+</head>
+<body>
+  <main class="app" id="quizApp">
+    <section class="video-stage" aria-label="Vídeo interactivo">
+      <video id="quizVideo" playsinline webkit-playsinline preload="metadata" poster="" disablepictureinpicture>
+        <source src="assets/video-01-abertura.mp4" type="video/mp4">
+        O teu navegador não suporta vídeo HTML5.
+      </video>
+      <div class="shade"></div>
+      <div class="watermark" id="watermark" aria-hidden="true"></div>
+      <button class="play-gate" id="playGate" type="button" aria-label="Reproduzir vídeo">
+        <span class="play-orb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2c0-.8.9-1.3 1.6-.9l10 6.8a1.1 1.1 0 0 1 0 1.8l-10 6.8c-.7.5-1.6 0-1.6-.9V5.2Z"/></svg></span>
+      </button>
+      <section class="question-layer" id="questionLayer" hidden aria-live="polite">
+        <div class="question-card">
+          <div class="question-top"><span class="step-label" id="stepLabel">Pergunta 01</span><span class="timer" id="timerText">00:10</span></div>
+          <div class="timer-track" aria-label="Tempo para responder"><div class="timer-bar" id="timerBar"></div></div>
+          <h1 id="questionTitle"></h1>
+          <div class="answers" id="answers"></div>
+          <p class="notice" id="notice" aria-live="polite"></p>
+        </div>
+      </section>
+      <a class="final-cta" id="finalCta" href="https://pay.tutora.co.mz/cd9f5b8598154b2295414f302bffc6fb">Adquire agora por 297MT e poupa 100MT</a>
+      <div class="toast" id="toast" role="status">Resposta enviada.</div>
+    </section>
+  </main>
+
+  <script>
+  (function(){
+    'use strict';
+    const video=document.getElementById('quizVideo');
+    const playGate=document.getElementById('playGate');
+    const questionLayer=document.getElementById('questionLayer');
+    const stepLabel=document.getElementById('stepLabel');
+    const questionTitle=document.getElementById('questionTitle');
+    const answersBox=document.getElementById('answers');
+    const timerText=document.getElementById('timerText');
+    const timerBar=document.getElementById('timerBar');
+    const notice=document.getElementById('notice');
+    const toast=document.getElementById('toast');
+    const finalCta=document.getElementById('finalCta');
+    const QUESTION_SECONDS=10;
+    const stages=[
+      {
+        video:'assets/video-01-abertura.mp4',
+        question:1,
+        title:'Qual destas opções representa melhor o teu objetivo?',
+        options:[
+          'Começar com poucas galinhas.',
+          'Criar pintos e aumentar a produção.',
+          'Produzir ovos para comercializar.',
+          'Conhecer as oportunidades da avicultura.'
+        ],
+        nextVideo:'assets/video-02.mp4'
+      },
+      {
+        video:'assets/video-02.mp4',
+        question:2,
+        title:'Com qual destes projetos gostarias de começar?',
+        options:[
+          'Projeto de 10 galinhas.',
+          'Projeto de 1000 pintos.',
+          'Projeto de produção de ovos.',
+          'Ainda estou a descobrir.'
+        ],
+        nextVideo:'assets/video-03.mp4'
+      },
+      {
+        video:'assets/video-03.mp4',
+        question:3,
+        title:'O que gostarias de compreender melhor?',
+        options:[
+          'Como organizar uma produção de ovos.',
+          'Como começar uma criação de galinhas.',
+          'Como desenvolver uma criação de pintos.',
+          'Quero conhecer os três projetos.'
+        ],
+        nextVideo:'assets/video-04.mp4'
+      },
+      {
+        video:'assets/video-04.mp4',
+        question:4,
+        title:'Já pensaste em como proteger os teus pintos?',
+        options:[
+          'Sim, quero aprender os cuidados necessários.',
+          'Ainda não sei por onde começar.',
+          'Quero ter um material de apoio para consultar.'
+        ],
+        nextVideo:'assets/video-05-penultimo.mp4'
+      },
+      {
+        video:'assets/video-05-penultimo.mp4',
+        question:null,
+        title:'',
+        options:[],
+        nextVideo:'assets/video-06-final.mp4'
+      },
+      {
+        video:'assets/video-06-final.mp4',
+        question:null,
+        title:'',
+        options:[],
+        nextVideo:null
+      }
+    ];
+    const FINAL_VIDEO_INDEX=5;
+    const CHECKOUT_URL='https://pay.tutora.co.mz/cd9f5b8598154b2295414f302bffc6fb';
+    let currentStage=0, selectedAnswer=null, timerInterval=null, toastTimeout=null, questionShown=false;
+
+    function track(name,details){
+      if(typeof window.fbq==='function'){
+        if(name==='QuestionView') window.fbq('trackCustom','QuestionView',details||{});
+        if(name==='AnswerSelected') window.fbq('trackCustom','AnswerSelected',details||{});
+        if(name==='QuizContinue') window.fbq('trackCustom','QuizContinue',details||{});
+      }
+      if(typeof window.myoTrack==='function') window.myoTrack(name,{metadata:details||{}});
+    }
+    function enforceFullVolume(){
+      if(video.muted) video.muted=false;
+      if(video.volume!==1) video.volume=1;
+    }
+    function startTimer(){
+      clearInterval(timerInterval);
+      const started=Date.now();
+      function update(){
+        const elapsed=(Date.now()-started)/1000;
+        const remaining=Math.max(0,QUESTION_SECONDS-elapsed);
+        timerText.textContent='00:'+String(Math.ceil(remaining)).padStart(2,'0');
+        timerBar.style.transform='scaleX('+Math.max(0,remaining/QUESTION_SECONDS)+')';
+        if(remaining<=0) clearInterval(timerInterval);
+      }
+      update();
+      timerInterval=setInterval(update,100);
+    }
+    function showQuestion(){
+      if(currentStage===FINAL_VIDEO_INDEX)return;
+      const stage=stages[currentStage];
+      // O penúltimo vídeo não tem pergunta: ao terminar, abre automaticamente o último.
+      if(stage.question===null){
+        playStage(currentStage+1);
+        return;
+      }
+      if(questionShown)return;
+      questionShown=true;
+      selectedAnswer=null;
+      stepLabel.textContent='Pergunta '+String(stage.question).padStart(2,'0');
+      questionTitle.textContent=stage.title;
+      notice.textContent='';
+      answersBox.replaceChildren();
+      stage.options.forEach((label,index)=>{
+        const button=document.createElement('button');
+        button.type='button';
+        button.className='answer';
+        button.dataset.answer=label;
+        button.setAttribute('aria-pressed','false');
+        const mark=document.createElement('span');
+        mark.className='answer-mark';
+        mark.textContent=String.fromCharCode(65+index);
+        const text=document.createElement('span');
+        text.textContent=label;
+        button.append(mark,text);
+        button.addEventListener('click',()=>selectAnswer(label,button));
+        answersBox.append(button);
+      });
+      questionLayer.hidden=false;
+      playGate.hidden=true;
+      startTimer();
+      track('QuestionView',{question:stage.question});
+    }
+    function playStage(index){
+      currentStage=index;
+      questionShown=false;
+      selectedAnswer=null;
+      clearInterval(timerInterval);
+      questionLayer.hidden=true;
+      const stage=stages[index];
+      finalCta.classList.remove('is-visible');
+      toast.classList.remove('show');
+      video.pause();
+      video.src=stage.video;
+      video.load();
+      video.muted=false;
+      video.volume=1;
+      const attempt=video.play();
+      if(attempt&&typeof attempt.then==='function'){
+        attempt.then(()=>{playGate.hidden=true;}).catch(()=>{playGate.hidden=false;});
+      }else{
+        playGate.hidden=true;
+      }
+    }
+    function selectAnswer(answer,button){
+      if(selectedAnswer!==null)return;
+      selectedAnswer=answer;
+      button.setAttribute('aria-pressed','true');
+      const stage=stages[currentStage];
+      try{sessionStorage.setItem('quiz_answer_0'+stage.question,answer);}catch(e){}
+      track('AnswerSelected',{question:stage.question,answer:answer});
+      track('QuizContinue',{question:stage.question,answer:answer});
+      clearInterval(timerInterval);
+      toast.textContent='Resposta enviada.';
+      toast.classList.add('show');
+      clearTimeout(toastTimeout);
+      if(stage.nextVideo){
+        const nextIndex=currentStage+1;
+        toastTimeout=setTimeout(()=>{
+          toast.classList.remove('show');
+          playStage(nextIndex);
+        },650);
+      }else{
+        // A etapa seguinte ainda não foi fornecida: regista a escolha e mantém o último frame.
+        questionLayer.hidden=true;
+        toast.textContent='Resposta registada.';
+        toast.classList.add('show');
+        clearTimeout(toastTimeout);
+        toastTimeout=setTimeout(()=>toast.classList.remove('show'),1500);
+      }
+    }
+    function attemptPlayback(){
+      video.muted=false;
+      video.volume=1;
+      const attempt=video.play();
+      if(attempt&&typeof attempt.then==='function'){
+        attempt.then(()=>{playGate.hidden=true;}).catch(()=>{playGate.hidden=false;});
+      }else{
+        playGate.hidden=true;
+      }
+    }
+    finalCta.addEventListener('click',function(){
+      if(typeof window.fbq==='function'){
+        window.fbq('track','InitiateCheckout');
+        window.fbq('trackCustom','ClickCTA',{destination:new URL(CHECKOUT_URL,window.location.href).hostname,page:location.pathname});
+      }
+      if(typeof window.myoTrack==='function') window.myoTrack('begin_checkout',{metadata:{href:CHECKOUT_URL,label:finalCta.textContent.trim()}});
+      // A navegação é feita pelo href nativo do botão, sem espera ou redireccionamento intermédio.
+    });
+    playGate.addEventListener('click',attemptPlayback);
+    video.addEventListener('timeupdate',function(){if(currentStage===FINAL_VIDEO_INDEX && video.currentTime>=6) finalCta.classList.add('is-visible');});
+    video.addEventListener('volumechange',enforceFullVolume);
+    video.addEventListener('ended',showQuestion);
+    video.addEventListener('error',function(){
+      playGate.hidden=false;
+      notice.textContent='Não foi possível carregar o vídeo. Verifica o ficheiro MP4.';
+    });
+    video.muted=false;
+    video.volume=1;
+    const autoStart=video.play();
+    if(autoStart&&typeof autoStart.then==='function'){
+      autoStart.then(()=>{playGate.hidden=true;}).catch(()=>{playGate.hidden=false;});
+    }else{
+      playGate.hidden=false;
+    }
+  })();
+  </script>
+  <script src="https://myo-tracking.trunkstruly.workers.dev/_api/tracker"></script>
+</body>
+</html>
